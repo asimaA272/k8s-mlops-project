@@ -1,0 +1,131 @@
+
+===== TERRAFORM =====
+kubernetes_namespace.mlflow
+kubernetes_namespace.serving
+null_resource.minikube
+[PASS] 1-2 Terraform state mein resources
+null_resource.minikube: Refreshing state... [id=987217686751737658]
+kubernetes_namespace.mlflow: Refreshing state... [id=mlflow]
+kubernetes_namespace.serving: Refreshing state... [id=serving]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+[PASS] 2.4 plan: koi change baqi nahin
+
+===== KUBERNETES =====
+[PASS] 3.1 Minikube 2 nodes Ready : mlops, mlops-m02
+Kul pods: 49
+Restart ginti (maloomat): kubeflow/cache-server-5b5c7dbd4c-nh4p4=3, kubeflow/metadata-grpc-deployment-68cbb9dc8f-465dp=28, kubeflow/metadata-writer-6456fb674d-hl55r=1
+[PASS] 3.3 Saare pods Running/Completed aur ready
+NAMESPACE   NAME             STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+kubeflow    mysql-pv-claim   Bound    pvc-5b691daf-7499-4256-bbc3-84baaa25864d   20Gi       RWO            standard       <unset>                 7h34m
+kubeflow    seaweedfs-pvc    Bound    pvc-a3c0c933-6675-4ffe-997b-80cc406a676b   20Gi       RWO            standard       <unset>                 7h34m
+mlflow      mlflow-pvc       Bound    pvc-b2c318c4-bc46-46d1-99f8-bc828d3e2c16   2Gi        RWO            standard       <unset>                 3h2m
+[PASS] 2.2 Storage: saare PVC Bound
+
+===== KUBEFLOW =====
+[PASS] 3.4/4.4 UI/API aur uploaded pipeline : [Tutorial] Data passing in python components, [Tutorial] DSL - Control structures, iris-mlops-pipeline
+[PASS] 4.5 Experiment : Default, iris-experiment
+run: iris-run-1795904413 SUCCEEDED
+run: iris-run-1795899870 SUCCEEDED
+[PASS] 4.5 Sab se nayi run SUCCEEDED
+  step: train-driver SUCCEEDED
+  step: executor SUCCEEDED
+  step: evaluate SUCCEEDED
+  step: root-driver SUCCEEDED
+  step: root SUCCEEDED
+  step: package-driver SUCCEEDED
+  step: iris-mlops-pipeline-n65dz SUCCEEDED
+  step: preprocess SUCCEEDED
+  step: package SUCCEEDED
+  step: train SUCCEEDED
+  step: evaluate-driver SUCCEEDED
+  step: preprocess-driver SUCCEEDED
+[PASS] 4.2/4.6 step preprocess : ['SUCCEEDED']
+[PASS] 4.2/4.6 step train : ['SUCCEEDED']
+[PASS] 4.2/4.6 step evaluate : ['SUCCEEDED']
+[PASS] 4.2/4.6 step package : ['SUCCEEDED']
+
+===== PIPELINE LOGS =====
+iris-classifier v2 -> Staging
+iris-classifier v2 -> Production
+[PASS] 5.2 Log mein Staging phir Production
+
+===== MLFLOW =====
+version 1 Archived READY
+version 2 Production READY
+[PASS] 5.1 Model registry mein registered : 2 versions
+[PASS] 5.2 Sirf ek version Production mein
+[PASS] Production version READY : version 2
+[PASS] champion alias Production par
+metrics: {'accuracy': 0.9, 'f1_macro': 0.899749373433584}
+params: {'n_estimators': '100'}
+[PASS] 4.7 Metrics mehfooz, accuracy >= 0.85
+artifacts: model/MLmodel, model/conda.yaml, model/input_example.json, model/model.pkl, model/python_env.yaml, model/requirements.txt, model/serving_input_example.json
+[PASS] 4.7 Model files artifacts mein
+
+===== SERVING =====
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES            SELECTOR
+deployment.apps/iris-model   3/3     3            3           74m   model        iris-ml:build-6   app=iris-model
+
+NAME                                    DESIRED   CURRENT   READY   AGE     CONTAINERS   IMAGES            SELECTOR
+replicaset.apps/iris-model-74fd6cd765   3         3         3       7m24s   model        iris-ml:build-6   app=iris-model,pod-template-hash=74fd6cd765
+replicaset.apps/iris-model-75cdc66cf    0         0         0       74m     model        iris-ml:1.0       app=iris-model,pod-template-hash=75cdc66cf
+
+NAME                              READY   STATUS    RESTARTS   AGE     IP            NODE        NOMINATED NODE   READINESS GATES
+pod/iris-model-74fd6cd765-262v9   1/1     Running   0          7m2s    10.244.1.36   mlops-m02   <none>           <none>
+pod/iris-model-74fd6cd765-tx9lc   1/1     Running   0          7m24s   10.244.1.35   mlops-m02   <none>           <none>
+pod/iris-model-74fd6cd765-zzbxb   1/1     Running   0          7m13s   10.244.0.17   mlops       <none>           <none>
+
+NAME                 TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE   SELECTOR
+service/iris-model   ClusterIP   10.110.29.102   <none>        80/TCP    74m   app=iris-model
+
+NAME                                     CLASS   HOSTS        ADDRESS        PORTS   AGE
+ingress.networking.k8s.io/iris-ingress   nginx   iris.local   192.168.49.2   80      74m
+[PASS] 6.1/7.1 MLflow serving, 3-5 ready replicas : 3/3
+image: iris-ml:build-6
+[PASS] 6.1 MLflow Production model serve ho raha hai
+[PASS] 7.8 Pods 2 nodes par taqseem : {'mlops-m02': 2, 'mlops': 1}
+[PASS] 7.1 ReplicaSet
+
+===== NGINX aur MODEL =====
+umeed: setosa | model: setosa
+umeed: versicolor | model: versicolor
+umeed: virginica | model: virginica
+[PASS] Model ke 3 namoona jawab sahi : [0, 1, 2]
+pod 10.244.1.35:8080 -> 11 requests
+pod 10.244.1.36:8080 -> 8 requests
+pod 10.244.0.17:8080 -> 11 requests
+[PASS] 7.9 Nginx requests kai pods mein baant raha hai : 3 pods
+
+===== JENKINS =====
+[PASS] Workflow: Jenkins ki aakhri build SUCCESS : build 6
+
+===== GITHUB =====
+.gitattributes
+.gitignore
+README.md
+jenkins/Jenkinsfile
+jenkins/run.sh
+k8s/mlflow.yaml
+ml/Dockerfile
+ml/iris_pipeline.yaml
+ml/pipeline.py
+ml/steps.py
+ml/submit.py
+scripts/install_kubeflow.sh
+scripts/verify_all.py
+serving/serving.yaml
+terraform/.terraform.lock.hcl
+terraform/main.tf
+terraform/providers.tf
+terraform/variables.tf
+[PASS] GitHub: zaroori files git mein
+[PASS] tfstate/log git mein nahin
+[PASS] GitHub: latest commit push
+[FAIL] Submission: README mein video link
+
+===== NATEEJA: 29/30 PASS =====
+FAIL: Submission: README mein video link
