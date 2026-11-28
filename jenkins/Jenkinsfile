@@ -1,0 +1,42 @@
+pipeline {
+  agent any
+  environment {
+    IMAGE = "iris-ml:build-${BUILD_NUMBER}"
+    KFP_PY = "/home/haji_sahabasim/venv/bin/python"
+  }
+  stages {
+    stage('Build image') {
+      steps { sh 'docker build -t "$IMAGE" ml' }
+    }
+    stage('Load into minikube') {
+      steps { sh 'minikube -p mlops image load "$IMAGE"' }
+    }
+    stage('Compile and run pipeline') {
+      steps {
+        sh '''
+          kubectl --context mlops port-forward -n kubeflow svc/ml-pipeline-ui 8085:80 >pf.log 2>&1 &
+          PF=$!
+          trap 'kill $PF 2>/dev/null || true' EXIT
+          sleep 8
+          cd ml
+          "$KFP_PY" pipeline.py
+          "$KFP_PY" submit.py
+        '''
+      }
+    }
+    stage('Deploy model') {
+      steps {
+        sh '''
+          sed "s|image: iris-ml:1.0|image: $IMAGE|" serving/serving.yaml | kubectl --context mlops apply -f -
+          kubectl --context mlops rollout status deploy/iris-model -n serving --timeout=600s
+        '''
+      }
+    }
+    stage('Verify') {
+      steps { sh 'kubectl --context mlops get deploy,rs,pods -n serving -o wide' }
+    }
+  }
+  post {
+    always { archiveArtifacts artifacts: 'ml/iris_pipeline.yaml', allowEmptyArchive: true }
+  }
+}

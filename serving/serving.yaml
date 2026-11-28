@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: iris-model
+  namespace: serving
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: iris-model
+  template:
+    metadata:
+      labels:
+        app: iris-model
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: iris-model
+      containers:
+        - name: model
+          image: iris-ml:1.0
+          imagePullPolicy: IfNotPresent
+          command: ["mlflow", "models", "serve"]
+          args:
+            - --model-uri=models:/iris-classifier/Production
+            - --env-manager=local
+            - --host=0.0.0.0
+            - --port=8080
+            - --workers=1
+          env:
+            - name: MLFLOW_TRACKING_URI
+              value: http://mlflow.mlflow.svc.cluster.local:5000
+          ports:
+            - containerPort: 8080
+          startupProbe:
+            httpGet: { path: /ping, port: 8080 }
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /ping, port: 8080 }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 768Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: iris-model
+  namespace: serving
+spec:
+  selector:
+    app: iris-model
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: iris-ingress
+  namespace: serving
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: iris.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: iris-model
+                port:
+                  number: 80

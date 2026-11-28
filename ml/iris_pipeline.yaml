@@ -1,0 +1,203 @@
+# PIPELINE DEFINITION
+# Name: iris-mlops-pipeline
+# Inputs:
+#    tracking_uri: str [Default: 'http://mlflow.mlflow.svc.cluster.local:5000']
+components:
+  comp-evaluate:
+    executorLabel: exec-evaluate
+    inputDefinitions:
+      artifacts:
+        model:
+          artifactType:
+            schemaTitle: system.Model
+            schemaVersion: 0.0.1
+        test_data:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+    outputDefinitions:
+      artifacts:
+        metrics:
+          artifactType:
+            schemaTitle: system.Artifact
+            schemaVersion: 0.0.1
+  comp-package:
+    executorLabel: exec-package
+    inputDefinitions:
+      artifacts:
+        metrics:
+          artifactType:
+            schemaTitle: system.Artifact
+            schemaVersion: 0.0.1
+        model:
+          artifactType:
+            schemaTitle: system.Model
+            schemaVersion: 0.0.1
+        test_data:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+      parameters:
+        tracking_uri:
+          parameterType: STRING
+  comp-preprocess:
+    executorLabel: exec-preprocess
+    outputDefinitions:
+      artifacts:
+        test_data:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+        train_data:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+  comp-train:
+    executorLabel: exec-train
+    inputDefinitions:
+      artifacts:
+        train_data:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+    outputDefinitions:
+      artifacts:
+        model:
+          artifactType:
+            schemaTitle: system.Model
+            schemaVersion: 0.0.1
+deploymentSpec:
+  executors:
+    exec-evaluate:
+      container:
+        args:
+        - evaluate
+        - --test-data
+        - '{{$.inputs.artifacts[''test_data''].path}}'
+        - --model
+        - '{{$.inputs.artifacts[''model''].path}}'
+        - --metrics
+        - '{{$.outputs.artifacts[''metrics''].path}}'
+        command:
+        - python
+        - /app/steps.py
+        image: iris-ml:1.0
+    exec-package:
+      container:
+        args:
+        - package
+        - --test-data
+        - '{{$.inputs.artifacts[''test_data''].path}}'
+        - --model
+        - '{{$.inputs.artifacts[''model''].path}}'
+        - --metrics
+        - '{{$.inputs.artifacts[''metrics''].path}}'
+        - --tracking-uri
+        - '{{$.inputs.parameters[''tracking_uri'']}}'
+        command:
+        - python
+        - /app/steps.py
+        image: iris-ml:1.0
+    exec-preprocess:
+      container:
+        args:
+        - preprocess
+        - --train-data
+        - '{{$.outputs.artifacts[''train_data''].path}}'
+        - --test-data
+        - '{{$.outputs.artifacts[''test_data''].path}}'
+        command:
+        - python
+        - /app/steps.py
+        image: iris-ml:1.0
+    exec-train:
+      container:
+        args:
+        - train
+        - --train-data
+        - '{{$.inputs.artifacts[''train_data''].path}}'
+        - --model
+        - '{{$.outputs.artifacts[''model''].path}}'
+        command:
+        - python
+        - /app/steps.py
+        image: iris-ml:1.0
+pipelineInfo:
+  name: iris-mlops-pipeline
+root:
+  dag:
+    tasks:
+      evaluate:
+        cachingOptions: {}
+        componentRef:
+          name: comp-evaluate
+        dependentTasks:
+        - preprocess
+        - train
+        inputs:
+          artifacts:
+            model:
+              taskOutputArtifact:
+                outputArtifactKey: model
+                producerTask: train
+            test_data:
+              taskOutputArtifact:
+                outputArtifactKey: test_data
+                producerTask: preprocess
+        taskInfo:
+          name: evaluate
+      package:
+        cachingOptions: {}
+        componentRef:
+          name: comp-package
+        dependentTasks:
+        - evaluate
+        - preprocess
+        - train
+        inputs:
+          artifacts:
+            metrics:
+              taskOutputArtifact:
+                outputArtifactKey: metrics
+                producerTask: evaluate
+            model:
+              taskOutputArtifact:
+                outputArtifactKey: model
+                producerTask: train
+            test_data:
+              taskOutputArtifact:
+                outputArtifactKey: test_data
+                producerTask: preprocess
+          parameters:
+            tracking_uri:
+              componentInputParameter: tracking_uri
+        taskInfo:
+          name: package
+      preprocess:
+        cachingOptions: {}
+        componentRef:
+          name: comp-preprocess
+        taskInfo:
+          name: preprocess
+      train:
+        cachingOptions: {}
+        componentRef:
+          name: comp-train
+        dependentTasks:
+        - preprocess
+        inputs:
+          artifacts:
+            train_data:
+              taskOutputArtifact:
+                outputArtifactKey: train_data
+                producerTask: preprocess
+        taskInfo:
+          name: train
+  inputDefinitions:
+    parameters:
+      tracking_uri:
+        defaultValue: http://mlflow.mlflow.svc.cluster.local:5000
+        isOptional: true
+        parameterType: STRING
+schemaVersion: 2.1.0
+sdkVersion: kfp-2.15.0
