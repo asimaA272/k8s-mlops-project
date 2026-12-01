@@ -81,7 +81,7 @@ deploymentSpec:
         command:
         - python
         - /app/steps.py
-        image: iris-ml:1.0
+        image: iris-ml:build-7
     exec-package:
       container:
         args:
@@ -97,7 +97,7 @@ deploymentSpec:
         command:
         - python
         - /app/steps.py
-        image: iris-ml:1.0
+        image: iris-ml:build-7
     exec-preprocess:
       container:
         args:
@@ -109,7 +109,7 @@ deploymentSpec:
         command:
         - python
         - /app/steps.py
-        image: iris-ml:1.0
+        image: iris-ml:build-7
     exec-train:
       container:
         args:
@@ -121,7 +121,7 @@ deploymentSpec:
         command:
         - python
         - /app/steps.py
-        image: iris-ml:1.0
+        image: iris-ml:build-7
 pipelineInfo:
   name: iris-mlops-pipeline
 root:
