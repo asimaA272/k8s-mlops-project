@@ -6,3 +6,6 @@ terraform/null
 *.log
 __pycache__/
 venv/
+mera_data.csv
+result.csv
+*.log
