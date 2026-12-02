@@ -1,6 +1,10 @@
-// Jenkins Windows par chalta hai, project ki commands WSL ke andar chalti hain
+// Jenkins Linux (WSL) par ho to sh, Windows par ho to wsl.exe ke zariye
 def wsl(String stageName) {
-  bat "wsl.exe -d Ubuntu -u haji_sahabasim --cd \"%WORKSPACE%\" bash -l jenkins/run.sh ${stageName} %BUILD_NUMBER%"
+  if (isUnix()) {
+    sh "bash jenkins/run.sh ${stageName} ${env.BUILD_NUMBER}"
+  } else {
+    bat "wsl.exe -d Ubuntu -u haji_sahabasim --cd \"%WORKSPACE%\" bash -l jenkins/run.sh ${stageName} %BUILD_NUMBER%"
+  }
 }
 
 pipeline {
